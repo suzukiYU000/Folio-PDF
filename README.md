@@ -6,6 +6,28 @@ PDFの文字や写真を直接動かし、コメントや変更履歴を残せ�
 
 **[HTML版ZIPをダウンロード](https://github.com/suzukiYU000/Folio-PDF/raw/refs/heads/main/release/Folio-PDF.zip)**　｜　[HTML版のセットアップ用プロンプト](docs/AI_SETUP.md)　｜　[導入時の変更禁止箇所](AGENTS.md)　｜　[AIにPDFの編集を頼む](AI_GUIDE.md)
 
+## 動画で見る
+
+[基本操作と機能紹介（1分43秒）](#基本操作と機能紹介)　｜　[Codexに編集を頼む（45秒）](#codexに編集を頼む)
+
+どちらもデスクトップ版 v1.10.0 の操作を、英語ナレーション・日本語字幕・BGM付きで紹介します。
+
+### 基本操作と機能紹介
+
+付属の「上高地 旅のしおり」を開き、表紙の文字を書き換えて写真を動かします。取り消し線をもう一度なぞって消す操作や、コメントを残したまま履歴から蛍光ペンだけを取り消す操作も紹介します。
+
+https://github.com/user-attachments/assets/22b53c7d-7315-4b1a-a1a7-918c22b8188f
+
+[基本操作編をフルHDでダウンロード（MP4・約79 MB）](https://github.com/suzukiYU000/Folio-PDF/releases/download/desktop-v1.10.0/Folio-PDF.mp4)
+
+### Codexに編集を頼む
+
+開いているタブをCodexに接続し、見出しの変更と「北アルプス」への蛍光ペンをまとめて依頼します。まず試行結果を確認し、両方を反映してから蛍光ペンだけを取り消します。
+
+https://github.com/user-attachments/assets/7b89b031-cf2f-4c2a-a218-9368f2dcd1e1
+
+[Codex連携編をフルHDでダウンロード（MP4・約28 MB）](https://github.com/suzukiYU000/Folio-PDF/releases/download/desktop-v1.10.0/Folio-Codex.mp4)　｜　[Codexの接続手順](#codexのチャットから直接編集する)
+
 ## デスクトップ版をすぐに使う
 
 PCでPDFを直接開いて上書き保存したり、Codexのチャットから開いているPDFを編集したりするには、デスクトップ版を選びます。**通常の編集にCodex、ログイン、Node.js、Python、サーバーの起動は不要です。** FolioとCodexの連携を登録済みなら、[タブの接続](#タブを接続して試す)に進んでください。
