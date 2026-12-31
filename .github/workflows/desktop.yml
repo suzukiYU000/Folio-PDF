@@ -2,6 +2,15 @@ name: Build Folio Desktop
 
 on:
   workflow_dispatch:
+    inputs:
+      release_run:
+        description: '公開する場合のみ、成功した手動ビルドの実行IDを指定（空欄ならビルドのみ）'
+        type: string
+        required: false
+      release_tag:
+        description: '公開する場合のみ、ビルドと同じコミットの既存タグを指定（例 desktop-v1.9.0）'
+        type: string
+        required: false
   push:
     tags: ['desktop-v*']
 
@@ -10,6 +19,7 @@ permissions:
 
 jobs:
   build:
+    if: github.event_name == 'push' || inputs.release_run == ''
     strategy:
       fail-fast: false
       matrix:
@@ -74,13 +84,37 @@ jobs:
 
   publish:
     needs: build
-    if: github.event_name == 'push' && github.repository == 'suzukiYU000/Folio-PDF'
+    if: >-
+      !cancelled() && github.repository == 'suzukiYU000/Folio-PDF' &&
+      ((github.event_name == 'push' && needs.build.result == 'success') ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+        inputs.release_run != '' && needs.build.result == 'skipped'))
     runs-on: ubuntu-24.04
     permissions:
+      actions: read
       contents: write
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+      BUILD_RUN: ${{ inputs.release_run || github.run_id }}
     steps:
+      - name: Check that the completed build belongs to the release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$BUILD_RUN" =~ ^[0-9]+$ && "$RELEASE_TAG" =~ ^desktop-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            tag_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$RELEASE_TAG" --jq .sha)
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" |
+              jq -e --arg sha "$tag_sha" --arg repo "$GITHUB_REPOSITORY" '
+                .conclusion == "success" and .event == "workflow_dispatch" and
+                .path == ".github/workflows/desktop.yml" and .head_branch == "main" and
+                .head_sha == $sha and .head_repository.full_name == $repo' >/dev/null
+          fi
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.BUILD_RUN }}
           pattern: installer-*
           merge-multiple: true
           path: output
@@ -92,8 +126,8 @@ jobs:
           set -euo pipefail
           files=(Folio-PDF-linux-amd64.deb Folio-PDF-windows-x64.exe Folio-PDF-mac-arm64.dmg Folio-PDF-mac-intel.dmg)
           sha256sum "${files[@]}" > SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Folio PDF Desktop ${GITHUB_REF_NAME#desktop-}" \
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Folio PDF Desktop ${RELEASE_TAG#desktop-}" \
             --notes 'PC用のデスクトップ版です。PDFの編集にNode.jsやPython、ローカルサーバーは不要です。「AIに依頼」には別途ログイン済みのCodex CLIを使います。
 
           [導入方法と動作確認の範囲](https://github.com/suzukiYU000/Folio-PDF/blob/main/docs/DESKTOP.md) · [従来のHTML版](https://github.com/suzukiYU000/Folio-PDF/raw/refs/heads/main/release/Folio-PDF.zip)

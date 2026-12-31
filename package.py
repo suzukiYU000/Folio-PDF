@@ -26,6 +26,7 @@ with ZipFile(target,'w',ZIP_DEFLATED,compresslevel=6) as bundle:
     guide = guide.replace('(dist/Folio.html)','(Folio.html)').replace('(dist/Folio-Guide.html)','(Folio-Guide.html)').replace('(assets/README.md)','(source/assets/README.md)').replace('(LICENSE)','(source/LICENSE)')
     for link in ['docs/AI_SETUP.md','docs/DESKTOP.md','AGENTS.md','assets/guide/workspace.png']:
         guide=guide.replace('(' + link + ')','(source/' + link + ')')
+    guide=guide.replace('(docs/DESKTOP.md#','(source/docs/DESKTOP.md#')
     bundle.writestr(folder+'使い方.md',guide)
     for name in source:
         add(name,'source/'+name)
