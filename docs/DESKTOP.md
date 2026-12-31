@@ -17,7 +17,7 @@ GitHubの配布ページで **Folio PDF Desktop** の版を選び、下の表に
 
 Windowsの発行元署名、macOSのDeveloper ID署名・公証はありません。OSや組織の設定で実行が許可されない場合はセキュリティ設定を変更せず、HTML版をご利用ください。インストーラーのSHA-256は同じ配布ページの `SHA256SUMS` にあります。
 
-**確認範囲**　Ubuntu 24.04のWebKitGTKでサンプルの表示、複数ファイルの起動、保存とキャンセル、終了後の復元、取り消し、模擬Codexによる編集を検証しています。WindowsとMacは実機の操作確認が済んでいません。大切な文書はコピーで動作をご確認ください。
+**確認範囲**　Ubuntu 24.04のWebKitGTKでサンプルの表示、複数ファイルの起動、保存とキャンセル、終了後の復元、取り消し、模擬Codexによる編集と、実際のCodexクライアントを使ったMCPの読み取り・編集・取り消しを検証しています。WindowsとMacは実機の操作確認が済んでいません。大切な文書はコピーで動作をご確認ください。
 
 ## AIにセットアップを頼む
 
@@ -56,6 +56,10 @@ Ubuntuでパッケージのインストールに管理者権限が必要な場�
 
 復元データは暗号化されていません。元のPDF、黒塗り・削除前の文章、使用した追加書体が含まれます。「タブ一覧」で「次回起動時にタブを復元」をオフにすると自動復元分を削除します。手動のコピーは別途削除します。開くファイルと保存ファイルは各400 MB以下です。大きな文書はPCの空きメモリと空き容量に依存します。
 
+## Codexから直接編集する
+
+v1.10.0から [Folio MCPの登録と操作](MCP.md) に対応しています。登録後、「AIに依頼」→「このタブをCodexに接続」で有効になります。変更は直接反映されます。接続中はこのタブの全ページの文章と配置を読み取れるため、必要な間だけ有効にしてください。
+
 ## 「AIに依頼」を使う
 
 PCにCodex CLIを用意し、本人がログインしてください。アプリで「AIに依頼」からページを選び、指示を入力します。「Codexに依頼」を押すと、指示と対象ページの文章・配置情報をオンラインで処理します。PDF本体や画像データは渡しません。黒塗りを含む文書の依頼は無効です。変更案を確認して「変更を反映」を押すまで文書には反映しません。
@@ -75,7 +79,7 @@ npm run desktop:build
 
 - `npm run desktop` は開発用のウィンドウを開きます。共通の画面を変更した場合は再ビルドします。
 - インストーラーは `src-tauri/target/release/bundle/` に作成します。OS別に `npm run desktop:build -- --bundles deb`、`--bundles nsis`、`--bundles dmg` を指定できます。
-- Linuxでは、リリースビルド後に `python3 -B tests/desktop_linux.py` を実行できます。WebKitWebDriver、Xvfb、xauth、xdotool、dbus-run-session、Python 3.10以上、Node.js 24を使用します。一時プロファイル、サンプルのコピー、模擬CLIだけを使います。
+- Linuxでは、リリースビルド後に `python3 -B tests/desktop_linux.py` を実行できます。WebKitWebDriver、Xvfb、xauth、xdotool、dbus-run-session、Python 3.10以上、Node.js 24を使用します。一時プロファイル、サンプルのコピー、模擬CLIと内蔵のMCPサーバーを使います。
 - 共通の編集処理は `src/`、ネイティブ機能は `src-tauri/src/` にあります。デスクトップ版のビルドだけが `src/native.desktop.ts` を読み込みます。HTML版の出力は `dist/`、デスクトップ用の埋め込みデータは `desktop-dist/` に分かれます。
 - GitHub Actionsで手動実行時の入力を空欄にするとビルド結果だけを保存します。`desktop-v` で始まるリリースタグのプッシュ時は全ビルドの成功後に配布ファイルとSHA-256一覧を公開します。HTML版の `release/Folio-PDF.zip` は変更しません。
 - 既存タグの配布を後から行うには、`main` の手動実行で `release_run` に成功した手動ビルドの実行ID、`release_tag` に `desktop-v1.9.0` などのタグを指定します。同じリポジトリの `main` でビルドしたコミットとタグの一致を確認し、保存済みの4種類のファイルを使います。

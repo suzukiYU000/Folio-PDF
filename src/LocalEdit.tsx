@@ -9,7 +9,7 @@ import type { Context, Transition } from './codex'
 import { parseRange } from './model'
 import { Compare } from './Compare'
 
-type Props={app:ReturnType<typeof useDocument>;close:()=>void;open:()=>void;focus:number}
+type Props={mcp?:{connected:boolean;toggle:()=>void};app:ReturnType<typeof useDocument>;close:()=>void;open:()=>void;focus:number}
 
 function toolPath() {
   if (location.protocol!=='file:') return 'folio.mjs'
@@ -263,6 +263,16 @@ export function LocalEdit(props:Props) {
           {standalone && !connected() && <small className="ai-first">初回はPCで Folio-Codex を起動し、接続を許可してください。</small>}
           {(!connected() || !!error) && <Setup unavailable={error===connectionError}/>}
         </>}
+        {props.mcp && !busy && <section className="mcp-link" aria-label="Codexから直接操作">
+          <div>
+            <strong>Codex から直接操作（MCP）</strong>
+            <p>接続中は、このタブの全ページの文章と配置をCodexが読み取り、編集を直接反映できます。タブの切り替えや終了で解除します。</p>
+          </div>
+          <Button label={props.mcp.connected?'Codexとの接続を解除':'このタブをCodexに接続'}
+            onClick={()=>{props.mcp?.toggle();close()}}>
+            {props.mcp.connected?'接続を解除':'このタブをCodexに接続'}
+          </Button>
+        </section>}
         {!native && !busy && <Manual {...props} task={task}/>}
       </>}
     </div>}

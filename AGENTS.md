@@ -6,6 +6,10 @@
 
 以下の導入手順はHTML版向けです。デスクトップ版と明示された場合は [デスクトップ版の案内](docs/DESKTOP.md) を参照し、公式の配布ファイルとSHA-256を確認してください。管理者権限や本人による承認が必要ならその時点で止めます。どちらの導入でも下記の編集禁止箇所を守り、既存のタブ・設定・復元用データベースを開いたり変更したりしません。
 
+## デスクトップ版のMCP登録
+
+[MCPの手順](docs/MCP.md) は利用者がCodexへの登録を明示したときに使います。未登録の `folio` サーバーの追加だけを公式のCodex CLIで行います。既存設定、利用者のPDF、保存済みタブ、接続用ファイルに触れず、タブの許可は本人に任せます。
+
 ## HTML版の作業の順序
 
 1. [導入手順](docs/AI_SETUP.md) を読み、通常ユーザー権限、OS、作業先、Git と Python 3.10 以上を確認します。利用者が指定した版やコミットがあれば優先して照合します。
@@ -25,7 +29,7 @@
 | `package.json`、`package-lock.json`、`build.mjs`、`tsconfig.json` | 依存関係、ビルド、ブラウザの通信制限 |
 | `cli/bridge.mjs`、`cli/connect.html`、`cli/codex.mjs`、`src/codex*.ts`、`src/LocalEdit.tsx` | ローカル接続、認証、送信範囲、実行権限、変更前の確認 |
 | `cli/` の起動ファイルと編集コマンド、`src/` 全体 | PDF処理、黒塗り、履歴、取り消し、タブ復元、上書き防止 |
-| `src-tauri/`、`src/desktop.ts`、`src/native*.ts` | デスクトップ版のファイル操作、SQLite、許可範囲、Codexの起動処理 |
+| `src-tauri/`、`src/desktop.ts`、`src/native*.ts`、`src/mcp*.ts` | デスクトップ版のファイル操作、SQLite、許可範囲、Codexの起動処理 |
 | `assets/`、`LICENSE`、`tests/`、`.github/`、`.gitignore`、`.gitattributes` | フォント、画像、ライセンス、テスト、配布管理 |
 
 - パッチ、整形、権限変更、依存更新、ロックや検証値の再生成、検証の無効化をしません。展開したファイルも手作業で編集・移動・削除しません。

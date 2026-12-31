@@ -156,6 +156,8 @@ def exercise(app, home):
     app.key('o')
     dialog('文書を開く', 'Escape')
     assert second.read_bytes() == original
+    from desktop_mcp import exercise_mcp
+    exercise_mcp(app, home, APP, wait, dialog, original)
     print('Desktop OK: open, simulated AI edit, cancel, save, second launch, restore, undo, Save As')
 
 

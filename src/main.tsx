@@ -99,6 +99,7 @@ function App() {
   const highlight:Hit | undefined = record?.rect ? {id:record.page,rect:record.rect,turn:record.turn??0} : undefined
   const style=styles[tool] ?? defaults
   const blocked=!!(converting||dialog||draft||app.missing||app.pending||app.problem||busy)
+  const mcp=native?.useMcp(app,index,blocked,notify)
 
   useEffect(()=>{
     const narrow = matchMedia('(max-width: 810px)')
@@ -597,7 +598,7 @@ function App() {
       {!compact && tabs}
       <div className="group actions">
         <Button disabled={!current} label="検索 (Ctrl+F)" active={find} onClick={()=>toggleFind(!find)}><Search/></Button>
-        <Button label="AIに依頼" className="ask-ai" disabled={!current} onClick={()=>setDialog('ai')}><Sparkles/><span>AI<span>に依頼</span></span></Button>
+        <Button label="AIに依頼" className={'ask-ai'+(mcp?.connected?' mcp-active':'')} disabled={!current} onClick={()=>setDialog('ai')}><Sparkles/>{mcp?.connected?<span>Codex 接続中</span>:<span>AI<span>に依頼</span></span>}</Button>
         <div className="split save">
           <Button label="PDFを保存 (Ctrl+S)" disabled={!current} onClick={()=>void save()}>
             {native?<Save/>:<Download/>}<span><span>PDFを</span>保存</span></Button>
@@ -675,7 +676,7 @@ function App() {
     {dialog==='crop' && owner && chosen && <CropDialog page={owner} mark={chosen} item={photo?.item}
       close={close} apply={m=>{commit(owner,m,'move');close()}}/>}
     {dialog==='signature' && <SignatureDialog close={close} apply={place}/>}
-    {dialog==='ai' && current && <LocalEdit key={app.active?.id} app={app} focus={index} close={close} open={()=>pickPDF()}/>}
+    {dialog==='ai' && current && <LocalEdit key={app.active?.id} mcp={mcp} app={app} focus={index} close={close} open={()=>pickPDF()}/>}
     {dialog==='versions' && current && <Versions app={app} focus={index} close={close}/>}
     {dialog==='help' && <Help close={close}/>}
     {dialog==='rename' && <RenameDialog name={book.name} close={close} save={name=>{app.rename(name);close()}}/>}

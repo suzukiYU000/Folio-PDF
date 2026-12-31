@@ -130,6 +130,8 @@ jobs:
             --title "Folio PDF Desktop ${RELEASE_TAG#desktop-}" \
             --notes 'PC用のデスクトップ版です。PDFの編集にNode.jsやPython、ローカルサーバーは不要です。「AIに依頼」には別途ログイン済みのCodex CLIを使います。
 
+          [Folio MCPの登録方法](https://github.com/suzukiYU000/Folio-PDF/blob/main/docs/MCP.md) · Codexから、許可したタブの文章や写真を直接編集し、変更を個別に取り消せます。「AIに依頼」→「このタブをCodexに接続」で開始します。
+
           [導入方法と動作確認の範囲](https://github.com/suzukiYU000/Folio-PDF/blob/main/docs/DESKTOP.md) · [従来のHTML版](https://github.com/suzukiYU000/Folio-PDF/raw/refs/heads/main/release/Folio-PDF.zip)
 
           Windowsの発行元署名とmacOSのDeveloper ID署名・公証はありません。インストールできない場合はHTML版も使えます。' \

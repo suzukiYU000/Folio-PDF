@@ -5,6 +5,8 @@ import { parse, stringify } from 'flatted'
 import type { PDFInput } from './backend'
 import type { PageInfo } from './codexPlan'
 
+export { useMcp } from './mcp'
+
 export type Handle={id:string;name:string;mime:string}
 export type Source={file:File;disk:Handle}
 
@@ -23,9 +25,10 @@ export async function read(disk:Handle):Promise<Source>{
   const data=await invoke<ArrayBuffer>('read_document',{id:disk.id}).catch(failure)
   return {file:new File([data],disk.name,{type:disk.mime}),disk}
 }
-export async function save(bytes:Uint8Array<ArrayBuffer>,name:string,disk?:Handle) {
-  const ticket=await invoke<string|null>('prepare_save',{name,id:disk?.id??null}).catch(failure)
-  if (!ticket) return null
+export async function save(bytes:Uint8Array<ArrayBuffer>,name:string,disk?:Handle,external?:AbortSignal) {
+  if (external?.aborted) return null
+  const ticket=await invoke<string|null>('prepare_save',{name,id:disk?.id??null,newOnly:!!external}).catch(failure)
+  if (!ticket || external?.aborted) return null
   return invoke<Handle>('write_document',bytes,{headers:{'x-folio-ticket':ticket}}).catch(failure)
 }
 export async function propose(task:string,pages:PageInfo[],signal:AbortSignal) {

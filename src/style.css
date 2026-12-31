@@ -818,6 +818,12 @@ dialog:has(>.local-edit) {width:520px}
 .ai-examples {gap:6px;flex-wrap:wrap;margin:0 0 9px}
 .ai-examples button {border:1px solid var(--line);color:#48484c;border-radius:999px;font-size:12px;padding:7px 12px}
 .ai-examples button:hover,.ai-review-body section button:hover {background:var(--hover);color:var(--ink)}
+.actions .ask-ai.mcp-active {color:#11644d;background:#ebf8f2;border-color:#b0deca}
+.local-edit .mcp-link {margin-top:18px;padding-top:15px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mcp-link div {flex:1 1 280px}
+.mcp-link strong {font-size:13px;font-weight:600}
+.local-edit .mcp-link p {font-size:12px;line-height:1.65;color:var(--muted);margin:4px 0 0}
+.local-edit .mcp-link .btn {border:1px solid var(--line);font-size:12px;padding:8px 12px;border-radius:99px;height:auto}
 .local-edit .ai-hint {font-size:12px;margin:13px 0 0}
 .local-edit>.btn.primary {margin:15px 0 10px;height:44px;border-radius:999px;font-size:14px}
 .local-edit .ai-first {margin-bottom:5px}

@@ -294,6 +294,7 @@ pub async fn prepare_save(
     files: State<'_, Library>,
     name: String,
     id: Option<String>,
+    new_only: bool,
 ) -> Result<Option<String>> {
     let target = match id {
         Some(id) => Some(
@@ -314,6 +315,9 @@ pub async fn prepare_save(
     let Some(target) = selected else {
         return Ok(None);
     };
+    if new_only && target.digest.is_some() {
+        return Err("Codex からの保存には、新しいファイル名を選んでください。".into());
+    }
     let ticket = Uuid::new_v4().to_string();
     files.lock().unwrap().ticket = Some((ticket.clone(), target));
     Ok(Some(ticket))

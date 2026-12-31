@@ -180,18 +180,24 @@ export function useDocument(jump:(index:number)=>void, notify:(s:string)=>void,
     jump(Math.min(dest.focus,dest.pages.length-1))
     notify(count+' 件の操作を取り消しました')
   }
-  async function selective(id:string) {
-    try {
-      const {pages,focus,log,check}=selectiveChange(book,id)
-      if (check) {
-        setBusy('復元する文字を確認しています…')
-        const bad=await request('missingGlyph',{face:check.face,text:check.text!})
-        if (bad) throw Error('「'+bad+'」は現在の書体で表示できません。')
-      }
-      setBook({...book,current:snapshot(pages,focus,log),
-        past:[...book.past.slice(-79),{...book.current,focus}],future:[]})
+  async function prepareSelective(id:string) {
+    const {pages,focus,log,check}=selectiveChange(book,id)
+    if (check) {
+      const bad=await request('missingGlyph',{face:check.face,text:check.text!})
+      if (bad) throw Error('「'+bad+'」は現在の書体で表示できません。')
+    }
+    return ()=>{
+      setBook(prev=>prev.current===book.current ? {...prev,current:snapshot(pages,focus,log),
+        past:[...prev.past.slice(-79),{...prev.current,focus}],future:[]} : prev)
       jump(focus)
       notify(log.find(e=>e.id===id)?.undone?'選んだ変更だけを取り消しました':'選んだ変更を再適用しました')
+    }
+  }
+  async function selective(id:string) {
+    try {
+      setBusy('復元する変更を確認しています…')
+      const apply=await prepareSelective(id)
+      apply()
     } catch (e) {
       const reason=e instanceof Error?e.message:'変更の内容を確認できません。'
       setProblem(reason+' 他の編集を保つため、文書は変更していません。関連する後の変更を先に取り消してください。')
@@ -307,7 +313,7 @@ export function useDocument(jump:(index:number)=>void, notify:(s:string)=>void,
     return ()=>window.removeEventListener('beforeunload',warn)
   },[book.name,dirty,anyDirty])
 
-  async function projectSave(closing?:Tab) {
+  async function projectSave(closing?:Tab,external?:AbortSignal) {
     const target=closing??active
     if (busy || !target) return false
     setBusy('編集用ファイルを作成しています…')
@@ -315,7 +321,7 @@ export function useDocument(jump:(index:number)=>void, notify:(s:string)=>void,
       const bytes=await projectBytes(target.book)
       const name=target.book.name+'.folio'
       if (native) {
-        if (!await native.save(bytes,name)) return false
+        if (!await native.save(bytes,name,undefined,external)) return false
       } else download(bytes,name,'application/octet-stream')
       if (closing) closeTab(closing,'save')
       else markSaved()
@@ -324,7 +330,7 @@ export function useDocument(jump:(index:number)=>void, notify:(s:string)=>void,
     } catch(e) {error(e);return false}
     finally {setBusy('')}
   }
-  async function save(indexes?:number[],print=false,acrobat?:AcrobatSave,saveAs=false) {
+  async function save(indexes?:number[],print=false,acrobat?:AcrobatSave,saveAs=false,external?:AbortSignal) {
     if (busy || !pages.length) return
     if (book.forms && indexes) { setProblem('フォームがある文書ではページを抽出できません。'); return }
     const over=overflowPage(indexes?indexes.map(i=>pages[i]):pages)
@@ -357,14 +363,14 @@ export function useDocument(jump:(index:number)=>void, notify:(s:string)=>void,
           const regular=!suffix
           const target=targets.current.get(active.id)
           const same=regular && !saveAs && target?.name.replace(/\.pdf$/i,'.pdf')===name
-          const file=await native.save(bytes,name,same?target:undefined)
+          const file=await native.save(bytes,name,same?target:undefined,external)
           if (!file) return
           if (regular) {
             targets.current.set(active.id,file)
             setBook(prev=>({...prev,saved:book.current,name:file.name.replace(/\.pdf$/i,'')}))
           } else if (!indexes) markSaved()
           notify('「'+file.name+'」を保存しました')
-          return
+          return true
         }
         download(bytes,name)
         if (!indexes) markSaved()
@@ -378,7 +384,7 @@ export function useDocument(jump:(index:number)=>void, notify:(s:string)=>void,
   }
 
   return {anyDirty,addVersion,editVersion,restoreVersion,exportVersion,session,redacted,tabs,active,activate,closed,reopen,clearClosed:()=>setClosed([]),closeTab,pending,cancelClose:()=>setPendingId(''),
-    missing:waiting[0],finishMissing,projectSave,tracking,setTracking,editor,setEditor,author,records,entries,stepsBack,restore,selective,
+    missing:waiting[0],finishMissing,projectSave,tracking,setTracking,editor,setEditor,author,records,entries,stepsBack,restore,selective,prepareSelective,
     book,dirty,pages,busy,open,save,history,change,applyCodex,error,problem,setProblem,
     rename:(name:string)=>setBook(prev=>({...prev,name}))}
 }

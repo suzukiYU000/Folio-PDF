@@ -1,6 +1,6 @@
 [package]
 name = "folio-desktop"
-version = "1.9.0"
+version = "1.10.0"
 description = "Folio PDF desktop editor"
 edition = "2021"
 license = "AGPL-3.0-or-later"
@@ -23,6 +23,8 @@ uuid = { version = "1", features = ["v4"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
 tokio = { version = "1", features = ["process", "io-util", "time", "sync", "macros"] }
 dirs = "6"
+rmcp = { version = "3.17.1", default-features = false, features = ["server", "transport-io"] }
+interprocess = { version = "2.4.11", features = ["tokio"] }
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]

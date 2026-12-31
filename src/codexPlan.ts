@@ -24,14 +24,14 @@ const operations:Record<string,string[]>={
 }
 const fieldType=(k:string)=>['id','text','quote','color','face'].includes(k)?'string':
   ['page','occurrence','degrees'].includes(k)?'integer':k==='bold'?'boolean':'number'
-function object(properties:Record<string,unknown>) {
+function object<T extends Record<string,unknown>>(properties:T) {
   return {type:'object',additionalProperties:false,properties,required:Object.keys(properties)}
 }
 // Optional fields are null in strict model output, omitted in the local plan.
 export const outputSchema=object({
   summary:{type:'string'},
   steps:{type:'array',items:{anyOf:Object.entries(operations).map(([op,fields])=>{
-    const props:Record<string,unknown>={op:{type:'string',enum:[op]}}
+    const props:Record<string,{type:string|string[];enum?:string[]}>={op:{type:'string',enum:[op]}}
     for (const item of fields) {
       const k=item.replace(/\?$/,'')
       props[k]={type:k===item?fieldType(k):[fieldType(k),'null']}

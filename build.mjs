@@ -56,9 +56,12 @@ if (desktop) {
   const {instructions}=await import('./cli/instructions.mjs')
   const schema=await bundle('src/codexPlan.ts',{format:'esm'})
   const {outputSchema}=await import('data:text/javascript;base64,'+Buffer.from(schema).toString('base64'))
+  const catalog=await bundle('src/mcpTools.ts',{format:'esm'})
+  const {mcpTools}=await import('data:text/javascript;base64,'+Buffer.from(catalog).toString('base64'))
   const resources='for (const [key,text] of Object.entries('+JSON.stringify(scripts)+')) {'+
     'const el=document.createElement("script");el.type="application/octet-stream";el.id=key;el.textContent=text;document.body.append(el)}'
   await Promise.all([
+    writeFile(out+'mcp-tools.json',JSON.stringify(mcpTools)),
     writeFile(out+'codex-schema.json',JSON.stringify(outputSchema)),
     writeFile(out+'instructions.txt',instructions(faces)),
     writeFile(out+'assets.js',resources),writeFile(out+'editor.js',app),writeFile(out+'style.css',css),
