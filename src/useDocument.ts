@@ -1,3 +1,5 @@
+import { native } from './native'
+import type { Handle } from './desktop'
 import type { Transition } from './codex'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { demo, download, openSource, printDocument, ready, releaseSources, request } from './backend'
@@ -22,7 +24,7 @@ const makePage = (source='', index=0, w=595, h=842):Page =>
   ({ id:uid(), source, index, w, h, turn:0, cuts:[], marks:[] })
 
 export type Load = {
-  file?:File; blank?:boolean; after?:number; layout?:Page[]; magazine?:boolean; specimens?:boolean
+  file?:File; disk?:Handle; blank?:boolean; after?:number; layout?:Page[]; magazine?:boolean; specimens?:boolean
   project?:Project; view?:TabView; tracking?:boolean
 }
 
@@ -47,6 +49,13 @@ export function useDocument(jump:(index:number)=>void, notify:(s:string)=>void,
   const entries=useMemo(()=>historyRecords(book.current,true),[book.current])
   const records=useMemo(()=>entries.filter(e=>!e.undone),[entries])
   const sources=useRef(new Set<string>())
+  // Only live tabs may retain native write handles. Never restore old disk
+  // authority from a project file or a previous process.
+  const targets=useRef(new Map<string,Handle>())
+  useEffect(()=>{
+    const live=new Set([...tabs,...closed].map(t=>t.id))
+    for (const id of targets.current.keys()) if (!live.has(id)) targets.current.delete(id)
+  },[tabs,closed])
   const error = useCallback((e:unknown) => {
     const reason = e instanceof Error ? e.message : String(e)
     setProblem(/[ぁ-んァ-ヶ一-龠]/.test(reason) ? reason : 'PDFを処理できませんでした。ファイルの形式や内容を確認してください。')
@@ -82,7 +91,9 @@ export function useDocument(jump:(index:number)=>void, notify:(s:string)=>void,
     try {
       setBusy('版を保存しています…')
       const bytes=await projectBytes({...book,current:v.snap})
-      download(bytes,book.name+'_'+v.name.replace(/[\\/:*?"<>|]/g,'_')+'.folio','application/octet-stream')
+      const name=book.name+'_'+v.name.replace(/[\\/:*?"<>|]/g,'_')+'.folio'
+      if (native) await native.save(bytes,name)
+      else download(bytes,name,'application/octet-stream')
     } catch(e) {error(e)}
     finally {setBusy('')}
   }
@@ -196,7 +207,8 @@ export function useDocument(jump:(index:number)=>void, notify:(s:string)=>void,
   }
 
   async function load(config:Load) {
-    const {file,blank,after}=config
+    const {blank,after,disk}=config
+    const file=config.file??(disk && native?(await native.read(disk)).file:undefined)
     const primary=after===undefined
     if (!primary && book.forms) throw Error('フォームがある文書にはページを挿入できません。')
     let incoming: Page[], forms=false
@@ -205,7 +217,7 @@ export function useDocument(jump:(index:number)=>void, notify:(s:string)=>void,
       if (!primary) throw Error('編集用ファイルは「開く」から単独で開いてください。')
       const project=config.project??await readProject(file)
       if (project.faces.some(id=>!library.has(id))) {
-        setWaiting(prev=>[...prev,{...config,project}])
+        setWaiting(prev=>[...prev,{...config,project,file}])
         return
       }
       const opened=await openProject(project)
@@ -238,7 +250,9 @@ export function useDocument(jump:(index:number)=>void, notify:(s:string)=>void,
     const studio=config.magazine || config.layout || config.specimens ||
       projectFile && incoming.some(p=>p.grid || p.marks.some(m=>m.frame))
     const view=config.view??initialView(!!studio)
-    return newTab(makeBook(name,incoming,forms,config.tracking),view)
+    const tab=newTab(makeBook(name,incoming,forms,config.tracking),view)
+    if (disk) targets.current.set(tab.id,disk)
+    return tab
   }
 
   async function open(input:Load|Load[]) {
@@ -273,7 +287,10 @@ export function useDocument(jump:(index:number)=>void, notify:(s:string)=>void,
     if (retry) void open(waiting[0])
   }
   async function initialize(previous?:Workspace) {
-    if (!previous) return open({})
+    if (!previous) {
+      const launch=native?await native.pending():[]
+      return open(launch.length?launch.map(disk=>({disk})):{})
+    }
     const target=previous.tabs.find(t=>t.id===previous.activeId)??previous.tabs[0]
     setTabs(previous.tabs.map(t=>t.book.base?t:{...t,book:{...t.book,base:t.book.past[0]??t.book.saved}}))
     setActiveId(target?.id??'')
@@ -284,6 +301,7 @@ export function useDocument(jump:(index:number)=>void, notify:(s:string)=>void,
   const session=useSession({tabs,activeId,editor},capture,initialize)
   useEffect(()=>{
     document.title=(dirty?'• ':'')+(book.name?book.name+'.pdf — ':'')+'Folio PDF'
+    if (native) {void native.title(document.title);return}
     const warn=(event:BeforeUnloadEvent)=>{event.preventDefault(); event.returnValue=true}
     if (anyDirty) window.addEventListener('beforeunload',warn)
     return ()=>window.removeEventListener('beforeunload',warn)
@@ -295,15 +313,18 @@ export function useDocument(jump:(index:number)=>void, notify:(s:string)=>void,
     setBusy('編集用ファイルを作成しています…')
     try {
       const bytes=await projectBytes(target.book)
-      download(bytes,target.book.name+'.folio','application/octet-stream')
+      const name=target.book.name+'.folio'
+      if (native) {
+        if (!await native.save(bytes,name)) return false
+      } else download(bytes,name,'application/octet-stream')
       if (closing) closeTab(closing,'save')
       else markSaved()
-      notify('編集用ファイルのダウンロードを開始しました')
+      notify(native?'編集用ファイルを保存しました':'編集用ファイルのダウンロードを開始しました')
       return true
     } catch(e) {error(e);return false}
     finally {setBusy('')}
   }
-  async function save(indexes?:number[],print=false,acrobat?:AcrobatSave) {
+  async function save(indexes?:number[],print=false,acrobat?:AcrobatSave,saveAs=false) {
     if (busy || !pages.length) return
     if (book.forms && indexes) { setProblem('フォームがある文書ではページを抽出できません。'); return }
     const over=overflowPage(indexes?indexes.map(i=>pages[i]):pages)
@@ -332,6 +353,19 @@ export function useDocument(jump:(index:number)=>void, notify:(s:string)=>void,
           }
           return
         }
+        if (native && active) {
+          const regular=!suffix
+          const target=targets.current.get(active.id)
+          const same=regular && !saveAs && target?.name.replace(/\.pdf$/i,'.pdf')===name
+          const file=await native.save(bytes,name,same?target:undefined)
+          if (!file) return
+          if (regular) {
+            targets.current.set(active.id,file)
+            setBook(prev=>({...prev,saved:book.current,name:file.name.replace(/\.pdf$/i,'')}))
+          } else if (!indexes) markSaved()
+          notify('「'+file.name+'」を保存しました')
+          return
+        }
         download(bytes,name)
         if (!indexes) markSaved()
         notify(redacted?'黒塗りを適用した画像PDFのダウンロードを開始しました':acrobat?.includeHistory ? '変更履歴付きPDFのダウンロードを開始しました'
@@ -343,7 +377,7 @@ export function useDocument(jump:(index:number)=>void, notify:(s:string)=>void,
     finally {setBusy('')}
   }
 
-  return {addVersion,editVersion,restoreVersion,exportVersion,session,redacted,tabs,active,activate,closed,reopen,clearClosed:()=>setClosed([]),closeTab,pending,cancelClose:()=>setPendingId(''),
+  return {anyDirty,addVersion,editVersion,restoreVersion,exportVersion,session,redacted,tabs,active,activate,closed,reopen,clearClosed:()=>setClosed([]),closeTab,pending,cancelClose:()=>setPendingId(''),
     missing:waiting[0],finishMissing,projectSave,tracking,setTracking,editor,setEditor,author,records,entries,stepsBack,restore,selective,
     book,dirty,pages,busy,open,save,history,change,applyCodex,error,problem,setProblem,
     rename:(name:string)=>setBook(prev=>({...prev,name}))}

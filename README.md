@@ -1,10 +1,14 @@
 # Folio PDF
 
-PDFの文字や写真を直接動かし、コメントや変更履歴を残せる日本語の編集アプリです。通常の編集はPCのブラウザ内で完結します。
+PDFの文字や写真を直接動かし、コメントや変更履歴を残せる日本語の編集アプリです。通常の編集はPC内で完結します。デスクトップ版と従来のHTML版を選べます。
 
-**[完成版ZIPをダウンロード](https://github.com/suzukiYU000/Folio-PDF/raw/refs/heads/main/release/Folio-PDF.zip)**　｜　[AIにセットアップを頼む](docs/AI_SETUP.md)　｜　[導入時の変更禁止箇所](AGENTS.md)　｜　[AIにPDFの編集を頼む](AI_GUIDE.md)
+**[デスクトップ版のダウンロード](https://github.com/suzukiYU000/Folio-PDF/releases)**　｜　[デスクトップ版の使い方](docs/DESKTOP.md)
 
-## すぐに使う
+PCで上書き保存やファイルからの直接起動を使うにはデスクトップ版を選びます。アプリからCodex CLIを直接呼び出せます。両方の版を併用でき、タブは別々に復元します。
+
+**[HTML版ZIPをダウンロード](https://github.com/suzukiYU000/Folio-PDF/raw/refs/heads/main/release/Folio-PDF.zip)**　｜　[AIにセットアップを頼む](docs/AI_SETUP.md)　｜　[導入時の変更禁止箇所](AGENTS.md)　｜　[AIにPDFの編集を頼む](AI_GUIDE.md)
+
+## HTML版をすぐに使う
 
 1. 完成版ZIPを新しいフォルダに展開します。
 2. **`Folio.html`** を Chrome で開きます。サーバーの起動やnpmのインストールは不要です。
@@ -70,7 +74,9 @@ PDFの文字や写真を直接動かし、コメントや変更履歴を残せ�
 
 「その他」に複数選択、手のひら、ペン、署名、図形をまとめました。小さな画面では画像・黒塗り・文字選択も「その他」に移ります。道具を選ぶとその名前が「その他」の位置に表示されます。
 
-## 「AIに依頼」から直接 Codex を使う
+## HTML版の「AIに依頼」から直接 Codex を使う
+
+デスクトップ版では [Codex CLI の接続方法](docs/DESKTOP.md) を参照してください。
 
 ### 最初に開くもの
 
@@ -286,7 +292,7 @@ Folio の履歴付きPDFを再度開くと読み込んだ履歴が表示され�
 
 ## 開発者向けのビルドと検証
 
-通常のセットアップは [AI導入手順](docs/AI_SETUP.md) を使ってください。以下は開発用の新しいクローンで実施します。Node.js 22以上とnpmが必要です。依存パッケージはロックファイルに従って取得します。
+デスクトップ版のビルド方法は [開発者向けの手順](docs/DESKTOP.md) を参照してください。HTML版のセットアップは [AI導入手順](docs/AI_SETUP.md) を使ってください。以下は開発用の新しいクローンで実施します。Node.js 22以上とnpmが必要です。依存パッケージはロックファイルに従って取得します。
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund

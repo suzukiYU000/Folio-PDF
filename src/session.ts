@@ -1,3 +1,4 @@
+import { native } from './native'
 import { useEffect, useRef, useState } from 'react'
 import { addTypeface, loadTypeface, localFonts, openSource, pdfInputs, ready, releaseSources } from './backend'
 import type { PDFInput } from './backend'
@@ -52,11 +53,11 @@ async function readAll(db:IDBDatabase) {
 
 class Recovery {
   private last?:ReturnType<typeof indexOf>
-  private pending=new Map<string,IDBTransaction>()
-  constructor(private db:IDBDatabase) {}
+  private pending=new Map<string,Promise<void>>()
+  constructor(private db?:IDBDatabase) {}
 
   async read() {
-    const records=await readAll(this.db)
+    const records=native?await native.readSession():await readAll(this.db!)
     const layout=records.get('window') as WindowState|null|undefined
     if (layout===undefined) return {} // first launch
     if (!layout) {
@@ -110,31 +111,33 @@ class Recovery {
     for (const key of this.pending.keys()) changed.add(key)
     if (!prev || !work) changed.add('clear')
     if (changed.has('clear')) for (const key of next.records.keys()) changed.add(key)
-    const tx=this.db.transaction('session','readwrite')
-    const store=tx.objectStore('session')
-    try {
-      if (changed.has('clear')) store.clear()
-      for (const key of changed) {
-        if (key==='clear') continue
-        if (next.records.has(key)) store.put(next.records.get(key),key)
-        else store.delete(key)
-      }
-      store.put(next.view,'window')
-      // Send the commit before a navigation can tear down the document.
-      tx.commit()
-    } catch(e) { tx.abort();throw e }
+    const commit=()=>{
+      if (native) return native.writeSession(changed,next.records,next.view)
+      const tx=this.db!.transaction('session','readwrite')
+      const store=tx.objectStore('session')
+      try {
+        if (changed.has('clear')) store.clear()
+        for (const key of changed) {
+          if (key==='clear') continue
+          if (next.records.has(key)) store.put(next.records.get(key),key)
+          else store.delete(key)
+        }
+        store.put(next.view,'window')
+        tx.commit()
+      } catch(e) { tx.abort();throw e }
+      return new Promise<void>((resolve,reject)=>{
+        tx.oncomplete=()=>resolve()
+        tx.onabort=()=>reject(tx.error)
+      })
+    }
+    const pending=commit()
     this.last=next
-    for (const key of changed) this.pending.set(key,tx)
-    return new Promise<void>((resolve,reject)=>{
-      const finish=()=>{
-        for (const key of changed) if (this.pending.get(key)===tx) this.pending.delete(key)
-      }
-      tx.oncomplete=()=>{finish();resolve()}
-      tx.onabort=()=>{
-        finish()
-        if (this.last===next) this.last=undefined
-        reject(tx.error)
-      }
+    for (const key of changed) this.pending.set(key,pending)
+    return pending.catch(error=>{
+      if (this.last===next) this.last=undefined
+      throw error
+    }).finally(()=>{
+      for (const key of changed) if (this.pending.get(key)===pending) this.pending.delete(key)
     })
   }
 }
@@ -157,7 +160,7 @@ export function useSession(work:Workspace,capture:()=>TabView,initialize:(previo
     started.current=true
     async function boot() {
       try {
-        store.current=new Recovery(await connect())
+        store.current=new Recovery(native?undefined:await connect())
         const {work,off,partial}=await store.current.read()
         await initialize(work)
         if (partial) fail('復元できない文書があります。再保存すると、開けたタブだけが次回の復元対象になります。')
@@ -183,7 +186,7 @@ export function useSession(work:Workspace,capture:()=>TabView,initialize:(previo
   function save(on:boolean,force=false) {
     if (!store.current) return
     const snapshot=on?{...work,tabs:work.tabs.map(t=>t.id===work.activeId?{...t,view:capture()}:t)}:null
-    const failed=()=>fail('タブを保存できませんでした。ブラウザの空き容量を確認し、文書をファイルにも保存してください。')
+    const failed=()=>fail('タブを保存できませんでした。保存先の空き容量を確認し、文書をファイルにも保存してください。')
     try {
       const pending=store.current.write(snapshot,force)
       if (!pending) return
@@ -202,5 +205,10 @@ export function useSession(work:Workspace,capture:()=>TabView,initialize:(previo
     if (timer.current) return
     timer.current=window.setTimeout(()=>{timer.current=0;flush.current()},120)
   }
-  return {state,enabled,warning,persist,scrolled,toggle:()=>save(!enabled,true),retry:()=>save(true,true)}
+  async function finish() {
+    flush.current()
+    const complete=await native?.drained()
+    return !!complete && state!=='failed' && state!=='starting' && enabled
+  }
+  return {state,enabled,warning,persist,finish,scrolled,toggle:()=>save(!enabled,true),retry:()=>save(true,true)}
 }

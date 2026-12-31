@@ -1,3 +1,4 @@
+import { native } from './native'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Copy, Download, FileTerminal, FileText, FolderOpen, ChevronDown, Send, LoaderCircle, Image as Picture, Type, ChevronRight, PenLine } from 'lucide-react'
 import { bridgeCommand, download, localCommand } from './backend'
@@ -84,6 +85,7 @@ function Manual({app,close,open,focus,task}:Props & {task:string}) {
 }
 
 function Setup({unavailable}:{unavailable:boolean}) {
+  if (native) return <p className="ai-hint">PCで Codex CLI にログインしてください。連携用サーバーの起動は不要です。</p>
   return <details className="ai-setup" open={unavailable||undefined}>
     <summary>Codexの接続方法<ChevronDown className="small"/></summary>
     <ol>
@@ -261,7 +263,7 @@ export function LocalEdit(props:Props) {
           {standalone && !connected() && <small className="ai-first">初回はPCで Folio-Codex を起動し、接続を許可してください。</small>}
           {(!connected() || !!error) && <Setup unavailable={error===connectionError}/>}
         </>}
-        {!busy && <Manual {...props} task={task}/>}
+        {!native && !busy && <Manual {...props} task={task}/>}
       </>}
     </div>}
   </Modal>

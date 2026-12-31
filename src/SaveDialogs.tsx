@@ -1,3 +1,4 @@
+import { native } from './native'
 import { useRef, useState } from 'react'
 import { Download, Upload } from 'lucide-react'
 import { addTypeface, download } from './backend'
@@ -54,7 +55,9 @@ export function InDesignSave({pages,name,close}:{pages:Page[];name:string;close:
     setWorking(true);setError('')
     try {
       const bytes=await designPackage(pages)
-      download(bytes,name+'_InDesign.zip','application/zip')
+      if (native) {
+        if (!await native.save(bytes,name+'_InDesign.zip')) return
+      } else download(bytes,name+'_InDesign.zip','application/zip')
       close()
     } catch (e) {
       setError(e instanceof Error && /[ぁ-龠]/.test(e.message)?e.message:'書き出せません。書体や画像をご確認ください。')

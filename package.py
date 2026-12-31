@@ -8,7 +8,8 @@ tmp = base/'tmp'
 tmp.mkdir(exist_ok=True)
 target = tmp/'Folio-PDF.zip'
 source = ['package.json','package-lock.json','build.mjs','package.py','tsconfig.json','.gitignore','LICENSE','README.md','AI_GUIDE.md',
-          'AGENTS.md','setup_folio.py','make_release.py','.gitattributes']
+          'AGENTS.md','setup_folio.py','make_release.py','.gitattributes','src-tauri/Cargo.toml','src-tauri/Cargo.lock',
+          'src-tauri/build.rs','src-tauri/tauri.conf.json']
 extras=['Folio-Codex.mjs','Folio-Codex.cmd','Folio-Codex.command','Folio-Guide.html']
 with ZipFile(target,'w',ZIP_DEFLATED,compresslevel=6) as bundle:
     def add(path, name):
@@ -23,12 +24,12 @@ with ZipFile(target,'w',ZIP_DEFLATED,compresslevel=6) as bundle:
     add('LICENSE','LICENSE')
     guide = (base/'README.md').read_text('utf-8')
     guide = guide.replace('(dist/Folio.html)','(Folio.html)').replace('(dist/Folio-Guide.html)','(Folio-Guide.html)').replace('(assets/README.md)','(source/assets/README.md)').replace('(LICENSE)','(source/LICENSE)')
-    for link in ['docs/AI_SETUP.md','AGENTS.md','assets/guide/workspace.png']:
+    for link in ['docs/AI_SETUP.md','docs/DESKTOP.md','AGENTS.md','assets/guide/workspace.png']:
         guide=guide.replace('(' + link + ')','(source/' + link + ')')
     bundle.writestr(folder+'使い方.md',guide)
     for name in source:
         add(name,'source/'+name)
-    for directory in ['src','tests','assets','cli','docs']:
+    for directory in ['src','tests','assets','cli','docs','src-tauri/src','src-tauri/icons','src-tauri/capabilities']:
         for file in sorted((base/directory).rglob('*')):
             if file.is_file() and '__pycache__' not in file.parts:
                 add(file,'source/'+file.relative_to(base).as_posix())

@@ -1,3 +1,4 @@
+import { native } from './native'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ButtonHTMLAttributes, PointerEvent, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -157,7 +158,7 @@ export function FontPicker({face,sample,change}:{face:string;sample:string;chang
         }}/>
         <div className="font-import">
           <Button label="フォントを追加" disabled={loading} onClick={()=>input.current?.click()}><Upload/>フォントを追加</Button>
-          <small>PDFへの埋め込みが許可された .ttf を選んでください。自動復元がオンの場合、使用した書体はブラウザに保存されます。</small>
+          <small>PDFへの埋め込みが許可された .ttf を選んでください。自動復元がオンの場合、使用した書体は{native?'このPC':'ブラウザ'}に保存されます。</small>
         </div>
         {message && <p className="warning">{message}</p>}
       </div>
@@ -404,11 +405,11 @@ export function Help({ close }: { close:()=>void }) {
       <dl className="help-map">
         <dt>開く</dt><dd>PDFを選びます。タブの＋で別の文書も開けます。</dd>
         <dt>移動</dt><dd>文字や写真をドラッグします。文字の書き換えはダブルクリックです。</dd>
-        <dt>保存</dt><dd>PDFを書き出します。編集中の状態を残すには、保存の横の矢印から「編集用に保存」を選びます。</dd>
+        <dt>保存</dt><dd>PDFを書き出します。{native && '初回は保存先か上書き確認が表示されます。別のファイルにするには Ctrl / ⌘ ＋ Shift ＋ S で保存します。'}編集中の状態を残すには、保存の横の矢印から「編集用に保存」を選びます。</dd>
       </dl>
       <p className="help-phone">下のボタンで道具を切り替えます。履歴やレイアウトは「開く」の横の矢印から選べます。</p>
       <HelpTopic title="Codex に編集を依頼する" icon={<Sparkles/>}>
-        <p>PCで Folio-Codex を起動し、右上の「AIに依頼」を開きます。表示中の1ページが最初の対象です。必要に応じてページを指定します。</p>
+        <p>{native?'PCのCodex CLIにログインし、':'PCで Folio-Codex を起動し、'}右上の「AIに依頼」を開きます。表示中の1ページが最初の対象です。必要に応じてページを指定します。</p>
         <p>「見出しを短くして」などと入力します。「文章・画像を選ぶ」で直したい箇所を依頼文に追加できます。</p>
         <p>「Codexに依頼」で指示と対象ページの文章・配置を送信します。左の変更前と右の変更案を見比べて「変更を反映」を押します。「依頼を修正」でやり直せます。</p>
       </HelpTopic>
@@ -436,8 +437,8 @@ export function Help({ close }: { close:()=>void }) {
       </HelpTopic>
       <HelpTopic title="タブの切り替え・復元" icon={<Files/>}>
         <p>「開く」で複数のファイルを選ぶか、まとめてドロップします。タブを切り替えると表示位置と倍率が戻ります。文書名の横の点はファイルに保存していない変更です。</p>
-        <p>タブを開いたまま終了すると、次回は同じ位置から再開します。同じブラウザで同じアドレスか同じ場所の Folio.html を開きます。×で閉じたタブは、終了するまで「タブ一覧」→「最近閉じたタブ」から直近8件を開き直せます。</p>
-        <p>「タブ一覧」から自動復元をオフにすると、文書、履歴、追加書体を含む復元データを削除します。「このタブをブラウザに保存」は別のコピーを残します。ブラウザのデータを消すと両方失われるので、大切な文書はファイルにも保存してください。</p>
+        <p>タブを開いたまま終了すると、次回は同じ位置から再開します。{native?'デスクトップ版とHTML版は別々に復元します。':'同じブラウザで同じアドレスか同じ場所の Folio.html を開きます。'}×で閉じたタブは、終了するまで「タブ一覧」→「最近閉じたタブ」から直近8件を開き直せます。</p>
+        <p>「タブ一覧」から自動復元をオフにすると、文書、履歴、追加書体を含む復元データを削除します。「このタブを{native?'アプリ':'ブラウザ'}に保存」は別のコピーを残します。{native?'アプリ':'ブラウザ'}のデータを消すと両方失われるので、大切な文書はファイルにも保存してください。</p>
       </HelpTopic>
       <HelpTopic title="変更を取り消す・以前の版と比べる" icon={<History/>}>
         <p>「履歴」で編集者名と記録の有無を設定します。直近80操作のうち記録した項目は「この変更だけ取り消す」で個別に取り消し、再適用もできます。</p>
@@ -455,7 +456,7 @@ export function Help({ close }: { close:()=>void }) {
         <p>V で移動、T で文字、S で文字選択、M で蛍光ペン、G で複数選択、H で手のひらです。ペン・署名・図形は「その他」にあります。</p>
       </HelpTopic>
       <HelpTopic title="ライセンス情報" icon={<Info/>}>
-        <p>Folio PDF 1.9 · MuPDF.js © Artifex Software, Inc. · AGPL-3.0-or-later</p>
+        <p>Folio PDF{native?' Desktop':''} 1.9 · MuPDF.js © Artifex Software, Inc. · AGPL-3.0-or-later</p>
         <pre>{notices()}</pre>
       </HelpTopic>
     </div>

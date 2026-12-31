@@ -1,3 +1,4 @@
+import { native } from './native'
 import { Editor } from '../cli/actions.mjs'
 import { request, loadTypeface } from './backend'
 import { library } from './faces'
@@ -11,14 +12,14 @@ import type { PageInfo, Plan } from './codexPlan'
 const meta=document.querySelector<HTMLMetaElement>('meta[name="folio-codex"]')
 let key=location.origin===origin ? meta?.content : undefined
 meta?.remove()
-export const connected=()=>!!key
+export const connected=()=>!!native || !!key
 export const standalone=location.protocol==='file:'
 export const connectionError='連携を開始できません。Folio-Codex を起動してから、もう一度お試しください。'
 
 // Bind a file window explicitly. Only the public readiness signal uses "*"
 // in connect.html. The capability travels on a private MessageChannel.
 export function connect(signal:AbortSignal,show:(code:string)=>void) {
-  if (key) return Promise.resolve()
+  if (native || key) return Promise.resolve()
   if (!standalone) return Promise.reject(Error('連携版を開き直してください。'))
   return new Promise<void>((resolve,reject)=>{
     const popup=window.open(origin+'/connect','_blank','popup,width=500,height=400')
@@ -58,9 +59,10 @@ export function connect(signal:AbortSignal,show:(code:string)=>void) {
 }
 export async function askCodex(task:string,pages:PageInfo[],signal:AbortSignal) {
   signal.throwIfAborted()
-  if (!key) throw Error(connectionError)
   const body=JSON.stringify({task,pages})
   if (new Blob([body]).size>dataLimit) throw Error('情報量が多すぎます。対象ページを減らしてください。')
+  if (native) return validatePlan(await native.propose(task,pages,signal),pages)
+  if (!key) throw Error(connectionError)
   let res
   try {
     res=await fetch(origin+'/plan',{method:'POST',headers:{'Content-Type':'application/json','X-Folio-Key':key},

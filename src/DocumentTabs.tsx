@@ -1,3 +1,4 @@
+import { native } from './native'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AlertTriangle, Bookmark, Check, Pencil, CircleCheck, LoaderCircle, Download, FilePlus2, Files, FileText, FolderOpen, History, Plus, RectangleHorizontal, RotateCcw, Trash2, X } from 'lucide-react'
 import { Button, Modal } from './controls'
@@ -124,7 +125,7 @@ export function TabList({app,capture,close}:{app:Workspace;capture:()=>TabView;c
   useEffect(()=>{
     let live=true
     listCopies().then(entries=>{if (live) {setCopies(entries);setReady(true)}})
-      .catch(()=>{if (live) setFailure('このブラウザでは文書の保存領域を利用できません。')})
+      .catch(()=>{if (live) setFailure(native?'アプリの保存領域を利用できません。':'このブラウザでは文書の保存領域を利用できません。')})
     return ()=>{live=false}
   },[])
   async function run(action:()=>Promise<void>) {
@@ -132,14 +133,14 @@ export function TabList({app,capture,close}:{app:Workspace;capture:()=>TabView;c
     try { await action() }
     catch(e) {
       setFailure(e instanceof Error && /[ぁ-んァ-ヶ一-龠]/.test(e.message)?e.message:
-        '保存領域を利用できません。ブラウザの設定と空き容量を確認してください。')
+        '保存領域を利用できません。設定と空き容量を確認してください。')
     } finally { setWorking(false) }
   }
   async function remember() {
     if (!app.active) return
     const entry=await storeCopy(app.book,capture())
     setCopies([entry,...copies])
-    setNotice('このブラウザにコピーを保存しました。')
+    setNotice(native?'アプリにコピーを保存しました。':'このブラウザにコピーを保存しました。')
   }
   async function forget(entry:Copy) {
     await removeCopy(entry.id)
@@ -159,7 +160,7 @@ export function TabList({app,capture,close}:{app:Workspace;capture:()=>TabView;c
         </label>
         {app.session.warning && <p className="warning" role="alert">{app.session.warning}</p>}
         {app.session.state==='failed' && <Button label="復元用に再保存" onClick={app.session.retry}>復元用に再保存</Button>}
-        {app.session.enabled?<p>開いている文書・変更履歴・使用中の追加書体をこのブラウザに保存します。オフにすると自動保存分を削除します。</p>:
+        {app.session.enabled?<p>開いている文書・変更履歴・使用中の追加書体を{native?'このPC':'このブラウザ'}に保存します。オフにすると自動保存分を削除します。</p>:
           !app.session.warning && <p>自動保存はオフです。手動で保存したコピーは下の一覧から開けます。</p>}
       </section>
       {!!app.tabs.length && <section>
@@ -184,12 +185,12 @@ export function TabList({app,capture,close}:{app:Workspace;capture:()=>TabView;c
         </div>:<p>Folioを開いている間、直近{recentLimit}件のタブを開き直せます。</p>}
       </section>
       <section>
-        <h3><Bookmark/>ブラウザに保存したタブ</h3>
+        <h3><Bookmark/>{native?'アプリ':'ブラウザ'}に保存したタブ</h3>
         {app.active && <div className="remember">
           <p>今の文書を手動で保存します。タブを閉じた後も、この時点の文書と変更履歴が残ります。</p>
           {app.redacted && <p className="warning">黒塗り前の内容も保存されます。</p>}
-          <Button label="このタブをブラウザに保存" disabled={!ready||working} onClick={()=>void run(remember)}>
-            <Plus/>このタブをブラウザに保存</Button>
+          <Button label={native?'このタブをアプリに保存':'このタブをブラウザに保存'} disabled={!ready||working} onClick={()=>void run(remember)}>
+            <Plus/>このタブを{native?'アプリ':'ブラウザ'}に保存</Button>
         </div>}
         {working && <p role="status">処理しています…</p>}
         {notice && <p className="copied" role="status"><Check/>{notice}</p>}
@@ -203,7 +204,7 @@ export function TabList({app,capture,close}:{app:Workspace;capture:()=>TabView;c
               <Trash2/></Button>
           </div>)}
         </div>}
-        <p>手動のコピーは自動更新されません。ブラウザのデータを消去すると復元用データとコピーも消えます。大切な文書はファイルにも保存してください。</p>
+        <p>手動のコピーは自動更新されません。{native?'アプリのデータ':'ブラウザのデータ'}を消去すると復元用データとコピーも消えます。大切な文書はファイルにも保存してください。</p>
       </section>
     </div>
     {(deleting||clearing) && <Modal title={deleting?'保存したコピーを削除しますか？':'最近閉じたタブを消去しますか？'}

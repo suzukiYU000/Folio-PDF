@@ -6,3 +6,5 @@
 *.zip binary
 assets/**/*OFL.txt -text -whitespace
 assets/*OFL.txt -text -whitespace
+*.ico binary
+*.icns binary

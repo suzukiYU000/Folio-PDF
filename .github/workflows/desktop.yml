@@ -1,0 +1,102 @@
+name: Build Folio Desktop
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['desktop-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            bundle: deb
+            name: Folio-PDF-linux-amd64.deb
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bundle: nsis
+            name: Folio-PDF-windows-x64.exe
+          - os: macos-15
+            target: aarch64-apple-darwin
+            bundle: dmg
+            name: Folio-PDF-mac-arm64.dmg
+          - os: macos-15
+            target: x86_64-apple-darwin
+            bundle: dmg
+            name: Folio-PDF-mac-intel.dmg
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libssl-dev libxdo-dev
+          python3 -B setup_folio.py --verify-only
+      - run: rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
+      - run: rustup default stable
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run desktop:build -- --ci --target ${{ matrix.target }} --bundles ${{ matrix.bundle }} -- --locked
+      - if: runner.os == 'Linux'
+        run: cargo test --manifest-path src-tauri/Cargo.toml --locked --release --features custom-protocol --target ${{ matrix.target }}
+      - name: Collect installer
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          FORMAT: ${{ matrix.bundle }}
+          NAME: ${{ matrix.name }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(src-tauri/target/"$TARGET"/release/bundle/"$FORMAT"/*."${NAME##*.}")
+          test "${#files[@]}" = 1
+          mkdir -p output
+          cp "${files[0]}" "output/$NAME"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: installer-${{ matrix.target }}
+          path: output/${{ matrix.name }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.repository == 'suzukiYU000/Folio-PDF'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: installer-*
+          merge-multiple: true
+          path: output
+      - name: Publish installers for the desktop tag
+        working-directory: output
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          files=(Folio-PDF-linux-amd64.deb Folio-PDF-windows-x64.exe Folio-PDF-mac-arm64.dmg Folio-PDF-mac-intel.dmg)
+          sha256sum "${files[@]}" > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Folio PDF Desktop ${GITHUB_REF_NAME#desktop-}" \
+            --notes 'PC用のデスクトップ版です。PDFの編集にNode.jsやPython、ローカルサーバーは不要です。「AIに依頼」には別途ログイン済みのCodex CLIを使います。
+
+          [導入方法と動作確認の範囲](https://github.com/suzukiYU000/Folio-PDF/blob/main/docs/DESKTOP.md) · [従来のHTML版](https://github.com/suzukiYU000/Folio-PDF/raw/refs/heads/main/release/Folio-PDF.zip)
+
+          Windowsの発行元署名とmacOSのDeveloper ID署名・公証はありません。インストールできない場合はHTML版も使えます。' \
+            "${files[@]}" SHA256SUMS

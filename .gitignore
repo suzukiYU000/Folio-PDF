@@ -17,3 +17,6 @@ Thumbs.db
 !assets/sample.pdf
 *.zip
 !release/Folio-PDF.zip
+/desktop-dist/
+/src-tauri/target/
+/src-tauri/gen/

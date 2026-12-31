@@ -1,3 +1,4 @@
+import { native } from './native'
 import { LocalEdit } from './LocalEdit'
 import { Versions } from './Versions'
 import { arrange, frames, matches, union } from './arrange'
@@ -11,7 +12,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   BookOpen, Sparkles, GitCompare, Columns2, PackageOpen, Check, ChevronDown, Download, FileOutput, FilePlus2, Files, CaseSensitive,
-  FolderOpen, History, CircleHelp, MessagesSquare, FileCheck2, LoaderCircle, Pencil, Printer, Search, Upload
+  FolderOpen, History, CircleHelp, MessagesSquare, FileCheck2, LoaderCircle, Pencil, Printer, Search, Upload, Save, SaveAll
 } from 'lucide-react'
 import { markEdit } from './changes'
 import type { Description, Edit } from './changes'
@@ -106,6 +107,34 @@ function App() {
     return ()=>narrow.removeEventListener('change',resize)
   },[])
 
+  // A second launch and OS file drops arrive in the running instance. Do
+  // not replace an in-progress edit, a file chooser or a Codex preview.
+  const [openRequest,requestOpen]=useState(0)
+  const handled=useRef(0)
+  const closeCheck=useRef(async()=>false)
+  closeCheck.current=async()=>{
+    const restored=await app.session.finish()
+    return !busy && !converting && !document.querySelector('dialog[open]') && (!app.anyDirty || restored)
+  }
+  useEffect(()=>{
+    if (!native) return
+    const wake=()=>requestOpen(n=>n+1)
+    const opening=native.onOpen(wake)
+    const closing=native.onClose(()=>closeCheck.current())
+    void opening.then(wake)
+    return ()=>{void opening.then(remove=>remove());void closing.then(remove=>remove())}
+  },[])
+  useEffect(()=>{
+    const desktop=native
+    if (!desktop || blocked || app.session.state==='starting' || handled.current===openRequest) return
+    handled.current=openRequest
+    void desktop.pending().then(async items=>{
+      if (items.length===1 && items[0].mime.startsWith('image/') && current) {
+        await insertImage((await desktop.read(items[0])).file)
+      } else if (items.length) await open(items.map(disk=>({disk})))
+    }).catch(error)
+  },[openRequest,blocked,app.session.state])
+
   function choose(next:Tool) {
     if (next==='signature') { setDialog('signature');return }
     if (next==='image') { if(innerWidth<=810)setLayout(false);imageFile.current?.click();return }
@@ -114,6 +143,12 @@ function App() {
     if (window.innerWidth<=810) { setSide(false);setComments(false);setHistoryOpen(false);setLayout(false) }
   }
   function pickPDF(insertAfter?:number) {
+    if (native) {
+      void native.choose(insertAfter!==undefined).then(items=>{
+        if (items.length) return open(items.map(disk=>({disk,after:insertAfter})))
+      }).catch(error)
+      return
+    }
     after.current=insertAfter
     if (pdfFile.current) {
       pdfFile.current.multiple=insertAfter===undefined
@@ -465,10 +500,11 @@ function App() {
       const key=event.key.toLowerCase()
       if (!current && !((event.ctrlKey||event.metaKey) && key==='o')) return
       if (event.ctrlKey||event.metaKey) {
+        if (native && key==='w' && app.active) {event.preventDefault();app.closeTab(app.active);return}
         if (!['o','s','z','y','f','p','+','=','-','0','d'].includes(key)) return
         event.preventDefault()
         if (key==='o') pickPDF()
-        if (key==='s') void save()
+        if (key==='s') void save(undefined,false,undefined,!!native && event.shiftKey)
         if (key==='z'||key==='y') app.history(event.shiftKey||key==='y')
         if (key==='p') void save(undefined,true)
         if (key==='d') duplicate()
@@ -564,9 +600,10 @@ function App() {
         <Button label="AIに依頼" className="ask-ai" disabled={!current} onClick={()=>setDialog('ai')}><Sparkles/><span>AI<span>に依頼</span></span></Button>
         <div className="split save">
           <Button label="PDFを保存 (Ctrl+S)" disabled={!current} onClick={()=>void save()}>
-            <Download/><span><span>PDFを</span>保存</span></Button>
+            {native?<Save/>:<Download/>}<span><span>PDFを</span>保存</span></Button>
           <Menu label="保存オプション" align="right" disabled={!current} trigger={<ChevronDown className="small"/>}>
-            <button onClick={()=>void save()}><Download/>PDFを保存<kbd>Ctrl S</kbd></button>
+            <button onClick={()=>void save()}>{native?<Save/>:<Download/>}PDFを保存<kbd>Ctrl S</kbd></button>
+            {native && <button onClick={()=>void save(undefined,false,undefined,true)}><SaveAll/>名前を付けてPDFを保存<kbd>Ctrl Shift S</kbd></button>}
             <button onClick={()=>setDialog('acrobat')}><FileCheck2/>Acrobat用に保存</button>
             <button onClick={()=>setDialog('project')}><PackageOpen/>編集用に保存（.folio）</button>
             <button onClick={()=>setDialog('idml')}><Columns2/>InDesign用に書き出す</button>

@@ -1,0 +1,33 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Folio PDF",
+  "version": "1.9.0",
+  "identifier": "io.github.suzukiyu000.folio",
+  "build": {
+    "beforeBuildCommand": "npm run build:desktop",
+    "beforeDevCommand": "npm run build:desktop",
+    "frontendDist": "../desktop-dist"
+  },
+  "app": {
+    "windows": [{
+      "label": "main", "title": "Folio PDF", "width": 1340, "height": 900,
+      "minWidth": 820, "minHeight": 540, "center": true,
+      "dragDropEnabled": true, "backgroundColor": "#f3f3f4"
+    }],
+    "security": {
+      "csp": "default-src 'none'; connect-src 'self' ipc: http://ipc.localhost; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self' 'unsafe-inline'; font-src data:; img-src blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'",
+      "capabilities": ["editor"]
+    }
+  },
+  "bundle": {
+    "active": true, "targets": ["deb", "dmg", "nsis"], "category": "Productivity",
+    "licenseFile": "../LICENSE",
+    "longDescription": "A local PDF editor with Japanese typesetting, annotations, review history and optional Codex integration.",
+    "homepage": "https://github.com/suzukiYU000/Folio-PDF",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "fileAssociations": [
+      {"ext": ["pdf"], "mimeType": "application/pdf", "name": "PDF", "role": "Editor"},
+      {"ext": ["folio"], "mimeType": "application/x-folio", "name": "Folio Document", "role": "Editor"}
+    ]
+  }
+}

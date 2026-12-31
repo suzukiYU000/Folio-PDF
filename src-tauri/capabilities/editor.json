@@ -1,0 +1,6 @@
+{
+  "identifier": "editor",
+  "description": "Local editor window only. Paths and processes stay in Rust.",
+  "windows": ["main"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten", "core:window:allow-destroy", "core:window:allow-set-title"]
+}
