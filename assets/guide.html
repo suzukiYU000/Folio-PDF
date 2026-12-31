@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: 'self'; base-uri 'none'">
+<title>Folio PDF の使い方</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5f5;color:#1a1a1c;font:15px/1.8 system-ui,"Noto Sans CJK JP",sans-serif}
+main{width:min(1220px,94%);margin:auto;padding:30px 0 44px}
+h1,h2,p{margin:0}h1{font-size:clamp(22px,3.6vw,32px);letter-spacing:-.02em}h2{font-size:18px;line-height:1.6}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+header nav{display:flex;gap:10px;flex-wrap:wrap;font-size:14px}
+header a[href^="#"]{background:white;color:inherit;border:1px solid #dedede}
+header a{color:#fff;background:#111;text-decoration:none;padding:9px 20px;border-radius:999px;font-weight:600}
+aside,article,footer{background:white;border:1px solid #e3e3e5;border-radius:14px;padding:20px 24px}
+aside,footer{display:flex;align-items:baseline;gap:24px}aside h2,footer h2{white-space:nowrap}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:18px 0}
+article{padding:20px;display:flex;flex-direction:column;gap:12px}
+article h2 span{display:inline-block;width:28px;text-align:center;background:#111;border-radius:50%;margin-right:10px;color:#fff}
+img{display:block;width:100%;height:auto;border-radius:7px}
+article p:last-child{margin-top:auto;font-size:14px;color:#48484b}
+b{font-weight:650}strong{color:#205997}em{font-style:normal;color:#a8372b;font-weight:600}
+code{color:#273d59;overflow-wrap:anywhere}p+p{margin-top:6px}
+footer p{font-size:14px}
+details{margin-top:16px;padding:0 10px;color:#545454;font-size:14px}summary{cursor:pointer;font-weight:600}
+.intro{display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,1.8fr);align-items:center;gap:28px}
+.intro img{border:1px solid #efefef}
+.intro h2{margin-bottom:8px}
+dl{margin:0}dt{font-weight:700;margin-top:14px}dd{margin:3px 0;font-size:14px;color:#48484b}
+#codex{font-size:23px;margin:32px 0 12px;scroll-margin-top:22px}
+@media(max-width:900px){.intro{grid-template-columns:1fr}.intro picture{order:-1}}
+@media(max-width:540px){.intro picture{order:1;width:min(245px,100%);margin:auto}}
+@media print{.intro{break-after:page;display:block}.intro img{width:85%;margin:16px auto 0}#codex{margin-top:0}}
+@media(max-width:900px){section,aside,footer{display:block}article+article{margin-top:14px}main{width:min(680px,94%)}aside,article,footer{padding:16px}aside h2,footer h2{margin-bottom:8px}}
+@media print{main{width:100%;padding:0}body{font-size:12px;background:white}header a,details{display:none}article,aside,footer{break-inside:avoid}section{display:grid}h1{font-size:22px}h2{font-size:15px}p,article p:last-child,footer p{font-size:11px}}
+</style></head>
+<body><main>
+<header><h1>Folio PDF の使い方</h1>
+<nav><a href="#codex">AIに依頼する手順 ↓</a>
+<a href="http://127.0.0.1:47631/" target="_blank" rel="noreferrer">起動済みの連携版を開く ↗</a></nav></header>
+<article class="intro">
+<div>
+<h2>基本の操作</h2>
+<dl>
+<dt>文書とページを選ぶ</dt><dd>「開く」でPDFを選びます。タブの＋で文書を追加し、ページ一覧の＋でページを追加します。</dd>
+<dt>文字や写真を直す</dt><dd>「移動」でドラッグします。文章の書き換えはダブルクリック、追記は「文字」で空白を押します。</dd>
+<dt>コメントや印を付ける</dt><dd>「コメント」「蛍光ペン」「取消線」を選んで文章をなぞります。取消線はもう一度なぞると消えます。</dd>
+<dt>保存する</dt><dd>読む人に渡すときは「PDFを保存」、後で編集を続けるときは保存の横の矢印から「編集用に保存」を選びます。</dd>
+<dt>小さい画面で使う</dt><dd>道具は画面下部の「その他」にもあります。履歴・レイアウト・使い方は「開く」の横の矢印から選べます。</dd>
+</dl>
+</div>
+<picture>
+<source media="(max-width:540px)" srcset="guide/phone.png">
+<img src="guide/workspace.png" alt="上に文書タブ、左にページ一覧、中央に編集する用紙、下にページ番号と倍率があるFolioの画面">
+</picture>
+</article>
+<h2 id="codex">Codex に編集を依頼する</h2>
+<aside><h2>PCで起動</h2><div>
+<p>Mac・Linux は <b>Folio-Codex.command</b>、Windows は <b>Folio-Codex.cmd</b> を開き、端末を開いたままにします。上のタブで文書を、ページ一覧で編集したいページを選びます。</p>
+<p>直接開いたHTMLで作業を続けるときは、同じ場所の <b>Folio.html</b> を開きます。最初の依頼で、接続画面と番号が一致したら「接続して依頼」を押します。</p>
+</div></aside>
+<section>
+<article>
+<h2><span>1</span>右上の「AIに依頼」を開く</h2>
+<p>表示中のページに対して「見出しを短くして」などと入力します。<b>「文章・画像を選ぶ」</b>から直したい箇所を指定できます。</p>
+<img src="guide/request.png" alt="1ページ目の見出しの書き換えと蛍光ペンを頼む画面の例">
+<p><b>「Codexに依頼」</b>を押すと、指示と対象ページの文章・配置がオンラインで処理されます。PDF本体や画像の中身、既存のコメント、変更履歴は送りません。</p>
+</article>
+<article>
+<h2><span>2</span>変更を見比べて反映する</h2>
+<p>左側の一覧で変更箇所を選びます。<em>赤が変更前</em>、<strong>青が変更案</strong>です。「差分を表示」を外すと仕上がりの色が分かります。</p>
+<img src="guide/review.png" alt="見出しを川辺を歩くに変更し、北アルプスに蛍光ペンを付けた変更案を左右で見比べる画面の例">
+<p><b>「変更を反映」</b>で今のタブが更新されます。「依頼を修正」でやり直せます。×で閉じると元の文書はそのままです。</p>
+</article>
+</section>
+<footer><h2>反映したあと</h2><div>
+<p>記録がオンなら<b>「履歴」</b>に編集者「Codex」が表示されます。戻したい項目の<b>「この変更だけ取り消す」</b>で個別に取り消せます。小さい画面では「開く」の横の矢印から「変更履歴」を開きます。</p>
+<p>仕上がりを確認したら、<b>「PDFを保存」</b>で書き出します。元のPDFを残すには別名で保存します。</p>
+</div></footer>
+<details><summary>接続できないとき</summary>
+<p>PC に Node.js 22 以降と Codex CLI を用意し、端末で <code>codex login</code> を実行してください。ZIP を展開したフォルダで <code>node Folio-Codex.mjs</code> を実行して起動する方法もあります。端末で Ctrl ＋ C を押すと終了します。</p>
+<p>直接開いたHTMLと連携版では前回のタブを別々に保管します。HTMLからの依頼ではポップアップを許可してください。黒塗り中の文書からは依頼できません。</p>
+</details>
+</main></body></html>

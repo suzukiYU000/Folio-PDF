@@ -1,0 +1,26 @@
+Folio PDF {version}  操作の始め方
+
+ZIP を新しい空のフォルダに展開してください。保存する文書は別のフォルダに置きます。
+
+1. PDFを編集する
+   Folio.html を Chrome で開き、「開く」でPDFを選びます。
+   画像や文字はドラッグで移動し、文字はダブルクリックで編集できます。
+   「PDFを保存」で書き出します。再編集する場合は「編集用に保存」を使います。
+   図解は Folio-Guide.html を開いてください。
+
+2. Codexに直接依頼する場合
+   Node.js 22以上とログイン済みの Codex CLI を使います。
+   Windows は Folio-Codex.cmd、Mac・Linux は Folio-Codex.command を起動します。
+   起動ファイルが使えない場合は、展開先で node Folio-Codex.mjs を実行します。
+   連携中は端末を開いたままにします。終了は Ctrl+C です。
+   連携版のリンクは起動中だけ使えます。通常の編集は Folio.html だけで動きます。
+   直接開いたHTMLと連携版は別々にタブを保存します。
+   「Codexに依頼」を押すと指示と対象ページの文章や配置がオンラインで処理されます。
+
+3. エージェントからコマンドでPDFを編集する場合
+   AI_GUIDE.md を読んでください。サンプルは sample.pdf と sample.json です。
+
+ライセンスは AGPL-3.0-or-later です。詳しくは LICENSE とアプリの「使い方」をご覧ください。
+この版のソースコードとビルド手順
+https://github.com/suzukiYU000/Folio-PDF/tree/v{version}
+https://github.com/suzukiYU000/Folio-PDF/archive/refs/tags/v{version}.zip
